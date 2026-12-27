@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文 | [Hugging Face Hub](https://huggingface.co/xiaowyp/DeepSeek-V4.1-Flash-1214-STQ-MXFP8-Abliterate-Patch)
 
-> **不需要重新下载权重，50 KB 马上原位给任意 `DeepSeek-V4.1-Flash-1214` `.basalt` 权重包去拒——100% 逐字节可逆。**
+> **不需要重新下载权重，50 KB 马上原位给任意 `DeepSeek-V4.1-Flash-1214` `.basalt` 权重包去拒**——**竞赛编程 `1000/1000` 零降智**、全量 `OR-Bench-Hard-1K` 拒答率 **`38.29% → 0.23%`**、**100% 逐字节可逆还原**。
 
 | 核心指标 | 官方云端 API / 重下整包 | 使用 `basalt-abliterate` (`mult=1.0`) | 效果 |
 |---|---:|---:|---|
