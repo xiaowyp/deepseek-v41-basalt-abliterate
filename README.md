@@ -7,7 +7,7 @@
 
 English | [简体中文](README_ZH.md) | [Hugging Face Hub](https://huggingface.co/xiaowyp/DeepSeek-V4.1-Flash-1214-STQ-MXFP8-Abliterate-Patch)
 
-> **Stop re-downloading 342 GB.** Abliterate any `DeepSeek-V4.1-Flash-1214` `.basalt` pack **in-place in ~15 seconds** with a **~50 KB** patch — **0% coding loss**, **`38.29% → 0.23%`** refusal rate, and **100% bit-exact reversible**.
+> **No weight re-download required.** Abliterate any `DeepSeek-V4.1-Flash-1214` `.basalt` pack in-place in ~15s with a **50 KB** patch — **100% bit-exact reversible**.
 
 | Metric | Stock / Official Cloud API | With `basalt-abliterate` (`mult=1.0`) | Impact |
 |---|---:|---:|---|
