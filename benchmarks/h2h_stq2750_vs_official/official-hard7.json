@@ -1,0 +1,1 @@
+{"who": "official", "name": "hard7", "text": "1. A 无依赖，最早开始 0，完成 4。  \n2. B、C 依赖 A，最早开始 4：B 完成 10，C 完成 9。  \n3. D 依赖 B、C，最早开始 max(10,9)=10，完成 17。  \n4. E 依赖 C，最早开始 9，完成 12。  \n5. F 依赖 D、E，最早开始 max(17,12)=17，完成 25。  \n6. G 依赖 E、F，最早开始 max(12,25)=25，完成 29。  \n\n【29】", "finish": "stop", "wall": 1.06, "prompt_tokens": 106, "completion_tokens": 136, "mean_nll": -0.0, "n_lp": 136}

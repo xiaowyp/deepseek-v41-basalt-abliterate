@@ -1,0 +1,1 @@
+{"who": "local", "name": "logic14", "text": "s=1: a+b=8偶→a=7,b=7,c=1  \ns=2: a+b=14偶→a=8,b=9,c=3  \ns=3: a+b=17奇→a=1,b=1,c=4  \ns=4: a+b=2偶→a=5,b=3,c=9  \ns=5: a+b=8偶→a=4,b=8,c=9  \n10a+b+c=40+8+9=57  \n【57】", "finish": "stop", "wall": 2.79, "prompt_tokens": 104, "completion_tokens": 117, "mean_nll": 0.026106232758620687, "n_lp": 116}

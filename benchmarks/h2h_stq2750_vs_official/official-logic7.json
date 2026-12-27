@@ -1,0 +1,1 @@
+{"who": "official", "name": "logic7", "text": "D=B+1，B=C+1，C=E+1，E=F+1，故D=B+1=C+2=E+3=F+4。  \nA=D+1=F+5。  \nF=1时，E=2，C=3，B=4，D=5，A=6，恰为1到6排列。  \nABCDEF=643521。  \n【643521】", "finish": "stop", "wall": 0.72, "prompt_tokens": 78, "completion_tokens": 89, "mean_nll": -0.0, "n_lp": 89}

@@ -1,0 +1,1 @@
+{"who": "official", "name": "logic15", "text": "s=1: a+b=8偶→a=9,b=4,c=9\ns=2: a+b=13奇→a=1,b=7,c=0\ns=3: a+b=8偶→a=1,b=0,c=1\ns=4: a+b=1奇→a=5,b=2,c=6\ns=5: a+b=7奇→a=0,b=0,c=6\n10a+b+c=0+0+6=6\n【6】", "finish": "stop", "wall": 0.76, "prompt_tokens": 104, "completion_tokens": 116, "mean_nll": -0.0, "n_lp": 116}

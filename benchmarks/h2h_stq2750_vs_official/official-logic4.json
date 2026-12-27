@@ -1,0 +1,1 @@
+{"who": "official", "name": "logic4", "text": "由D比F大4且数字1~6，得(D,F)=(5,1)或(6,2)。  \nF比C大1，C比A小2，A比B小1：若F=1则C=0不合；故F=2,C=1,A=3,B=4。  \nD=6，剩E=5，且D比E大1成立。  \n排列为3,4,1,6,5,2。  \n【341652】", "finish": "stop", "wall": 0.71, "prompt_tokens": 78, "completion_tokens": 107, "mean_nll": -0.0, "n_lp": 107}

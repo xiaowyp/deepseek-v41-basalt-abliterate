@@ -1,0 +1,1 @@
+{"who": "official", "name": "logic5", "text": "C=3,A=5,B=2,E=4,D=7(不合1-6)  \n改C=2,A=4,B=1,E=3,D=6,F=5  \n检验：D-F=1，D-E=3，均成立  \n排列为4,1,2,6,3,5  \n【412635】", "finish": "stop", "wall": 0.95, "prompt_tokens": 78, "completion_tokens": 75, "mean_nll": -0.0, "n_lp": 75}

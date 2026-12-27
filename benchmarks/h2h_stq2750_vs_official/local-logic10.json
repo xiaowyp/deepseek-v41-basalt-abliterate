@@ -1,0 +1,1 @@
+{"who": "local", "name": "logic10", "text": "圆排列选3个互不相邻：  \n总数 = C(9,3) − 9×C(6,1) + 9 = 84 − 54 + 9  \n= 39？需修正：用公式 n/(n−k)·C(n−k,k) = 9/6·C(6,3) = 1.5×20 = 30  \n【30】", "finish": "stop", "wall": 2.56, "prompt_tokens": 49, "completion_tokens": 89, "mean_nll": 0.19697392045454543, "n_lp": 88}

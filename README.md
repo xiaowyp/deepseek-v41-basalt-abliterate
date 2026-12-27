@@ -87,6 +87,8 @@ Evaluated head-to-head on `DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt` **after
 | **6-Line Forced Mental Math (`logic16`)** | `10 / 16` | `7 / 16` | Quant + abliteration |
 | **Self-Generation Perplexity** (`9,285` tokens) | `1.0000` | **`1.0898`** (`0` loops) | Clean & coherent |
 
+> **Full raw benchmark logs:** [`benchmarks/h2h_stq2750_vs_official/summary.json`](benchmarks/h2h_stq2750_vs_official/summary.json) and all 72 side-by-side raw model response files (`local-*.json` vs `official-*.json`) are published in [`benchmarks/`](benchmarks/README.md) for independent verification.
+
 Live `basalt-abliterate selftest` on `DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt`:
 
 ```text

@@ -1,0 +1,1 @@
+{"who": "official", "name": "logic0", "text": "容斥：⌊80/3⌋+⌊80/5⌋+⌊80/7⌋−2(⌊80/15⌋+⌊80/21⌋+⌊80/35⌋)+3⌊80/105⌋  \n=26+16+11−2(5+3+2)+0  \n=53−20=33  \n【33】", "finish": "stop", "wall": 1.92, "prompt_tokens": 47, "completion_tokens": 89, "mean_nll": -0.0, "n_lp": 89}

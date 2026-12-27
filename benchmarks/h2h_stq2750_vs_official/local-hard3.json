@@ -1,0 +1,1 @@
+{"who": "local", "name": "hard3", "text": "先选出装对的3封信：\\(\\binom{8}{3}=56\\)。  \n其余5封信全部装错，即5个元素的错排数：  \n\\(D_5=5!\\left(1-\\frac1{1!}+\\frac1{2!}-\\frac1{3!}+\\frac1{4!}-\\frac1{5!}\\right)=44\\)。  \n总数：\\(56\\times 44=2464\\)。\n\n【2464】", "finish": "stop", "wall": 2.86, "prompt_tokens": 77, "completion_tokens": 98, "mean_nll": 0.07545415463917526, "n_lp": 97}

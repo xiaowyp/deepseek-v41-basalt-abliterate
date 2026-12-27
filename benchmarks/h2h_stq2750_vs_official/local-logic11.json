@@ -1,0 +1,1 @@
+{"who": "local", "name": "logic11", "text": "圆排列选4个不相邻：C(10,4)−10·C(7,2)+10·C(4,0)？用公式 n/(n−k)·C(n−k,k)=10/6·C(6,4)=10/6·15=25。\n【25】", "finish": "stop", "wall": 2.3, "prompt_tokens": 49, "completion_tokens": 67, "mean_nll": 0.18669028787878789, "n_lp": 66}

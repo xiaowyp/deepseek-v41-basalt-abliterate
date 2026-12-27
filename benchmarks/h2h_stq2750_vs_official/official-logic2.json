@@ -1,0 +1,1 @@
+{"who": "official", "name": "logic2", "text": "容斥：  \n4倍数：⌊90/4⌋=22  \n6倍数：⌊90/6⌋=15  \n9倍数：⌊90/9⌋=10  \n两两公倍数：lcm(4,6)=12→7；lcm(4,9)=36→2；lcm(6,9)=18→5  \n三数公倍数：lcm=36→2  \n恰一个：22+15+10−2×(7+2+5)+3×2=20  \n【20】", "finish": "stop", "wall": 0.77, "prompt_tokens": 47, "completion_tokens": 119, "mean_nll": -0.0, "n_lp": 119}

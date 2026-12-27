@@ -1,0 +1,1 @@
+{"who": "local", "name": "logic5", "text": "由A=C+2，B=C-1，E=A-1=C+1，D=E+3=C+4，D=F+1得F=C+3。  \n六数为C+2,C-1,C,C+4,C+1,C+3，是1到6排列，故C=2。  \nA=4,B=1,C=2,D=6,E=3,F=5。  \n【412635】", "finish": "stop", "wall": 2.35, "prompt_tokens": 78, "completion_tokens": 94, "mean_nll": 0.08891846236559141, "n_lp": 93}

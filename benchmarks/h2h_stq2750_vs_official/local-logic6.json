@@ -1,0 +1,1 @@
+{"who": "local", "name": "logic6", "text": "由D比E大3且E比C小1，得D=C+2；又A=D+1=C+3，F=A+1=C+4，B=C+1。  \n六数为C+3,C+1,C,C+2,C-1,C+4，需为1到6排列。  \nC-1≥1且C+4≤6，得C=2。  \n则A=5,B=3,C=2,D=4,E=1,F=6。  \n【532416】", "finish": "stop", "wall": 2.8, "prompt_tokens": 78, "completion_tokens": 113, "mean_nll": 0.12550125892857142, "n_lp": 112}

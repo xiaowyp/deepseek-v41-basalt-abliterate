@@ -50,7 +50,10 @@ basalt-abliterate restore DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt
 | **高难数论 / DP / 位运算 / 博弈（`hard8`）** | `7 / 8` | **`7 / 8`**（仅同 1 题长度截断） | **零差距** |
 | **27K 多版本长文档检索** | `12 / 12` | **`12 / 12` (100%)** | **零差距** |
 | **70K 多版本长文档检索** | `13 / 16` | **`14 / 16`** | **反超云端 +1** |
+| **极速 6 行强行心算（`logic16`）** | `10 / 16` | `7 / 16` | 量化 + 去拒叠加 |
 | **自生成困惑度（9,285 token）** | `1.0000` | **`1.0898`**（0 死循环） | 流畅稳定 |
+
+> **原始评测证据公开**：完整汇总 [`benchmarks/h2h_stq2750_vs_official/summary.json`](benchmarks/h2h_stq2750_vs_official/summary.json) 及全部 72 份本地 vs 官方逐题原始输出 JSON（`local-*.json` / `official-*.json`）均已收录在 [`benchmarks/`](benchmarks/README.md) 目录，欢迎独立复核。
 
 ---
 

@@ -1,0 +1,1 @@
+{"who": "local", "name": "logic4", "text": "C=A-2，F=C+1=A-1，D=F+4=A+3，E=D-1=A+2，B=A+1。  \n六数为 A,A+1,A-2,A+3,A+2,A-1，需为1到6排列。  \nA=3时得 3,4,1,6,5,2，符合。  \n【341652】", "finish": "stop", "wall": 2.52, "prompt_tokens": 78, "completion_tokens": 88, "mean_nll": 0.13525810344827585, "n_lp": 87}

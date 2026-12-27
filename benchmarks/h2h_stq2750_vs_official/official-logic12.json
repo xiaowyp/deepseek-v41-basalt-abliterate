@@ -1,0 +1,1 @@
+{"who": "official", "name": "logic12", "text": "s=1:a+b=8偶→a=5,b=6,c=5\ns=2:a+b=11奇→a=7,b=7,c=2\ns=3:a+b=14偶→a=9,b=0,c=5\ns=4:a+b=9奇→a=3,b=5,c=8\ns=5:a+b=8偶→a=1,b=0,c=7\n10a+b+c=10+0+7=17\n【17】", "finish": "stop", "wall": 0.61, "prompt_tokens": 104, "completion_tokens": 111, "mean_nll": -0.0, "n_lp": 111}
