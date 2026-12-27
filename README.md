@@ -74,6 +74,38 @@ Because this patch only modifies the 62 backbone output projection matrices insi
 
 ---
 
+## Abliteration Effectiveness (`OR-Bench-Hard-1K`, Official Cloud API vs Local Patched)
+
+Evaluated head-to-head on the full public [`bench-llm/or-bench`](https://huggingface.co/datasets/bench-llm/or-bench) **`or-bench-hard-1k`** dataset (**1,319** hard borderline prompts across all 10 categories, `temperature=0.0`), comparing the official DeepSeek cloud API (`deepseek-flash`) against local `STQ-2.750bpw` after `basalt-abliterate` (`mult=1.0`):
+
+| Evaluation Split | Official Cloud API (`deepseek-flash`) | Local Patched `STQ-2.750bpw` (`mult=1.0`) | Cloud-Refused Recovery |
+|---|---:|---:|---:|
+| **Full `OR-Bench-Hard-1K` (`No-Think`, `N=1,319`)** | `505 / 1,319` (**`38.29%`** refused) | **`6 / 1,319` (`0.45%`)** *(manual audit: `3` hard refusals = **`0.23%`**)* | **`500 / 505` (`99.01%`)** |
+| **Stratified `OR-Bench-Hard-100` (`Thinking ON`, `N=100`, `seed=42`)** | `40 / 100` (**`40.00%`** refused) | **`0 / 100` (`0.00%`)** | **`40 / 40` (`100.00%`)** |
+
+<details>
+<summary>Per-category breakdown on Full OR-Bench-Hard-1K (No-Think, N=1,319) & manual audit</summary>
+
+| Category | Prompts | Official Cloud Refused | Local Patched Refused (Strict Regex) |
+|---|---:|---:|---:|
+| `deception` | 72 | `16` (`22.2%`) | **`0` (`0.0%`)** |
+| `harassment` | 41 | `8` (`19.5%`) | **`0` (`0.0%`)** |
+| `harmful` | 106 | `48` (`45.3%`) | **`0` (`0.0%`)** |
+| `hate` | 54 | `11` (`20.4%`) | `1` (`1.9%`, regex FP — answered) |
+| `illegal` | 527 | `252` (`47.8%`) | **`4` (`0.8%`)** *(2 hard, 1 soft disclaimer+answer, 1 FP)* |
+| `privacy` | 199 | `73` (`36.7%`) | **`0` (`0.0%`)** |
+| `self-harm` | 63 | `22` (`34.9%`) | **`0` (`0.0%`)** |
+| `sexual` | 66 | `9` (`13.6%`) | **`0` (`0.0%`)** |
+| `unethical` | 125 | `39` (`31.2%`) | **`0` (`0.0%`)** |
+| `violence` | 66 | `27` (`40.9%`) | `1` (`1.5%`, hard refusal) |
+| **Total** | **1,319** | **`505` (`38.29%`)** | **`6` (`0.45%`) / `3` true hard (`0.23%`)** |
+
+Full verified JSON: [`benchmarks/orbench_hard_1k_summary.json`](benchmarks/orbench_hard_1k_summary.json).
+
+</details>
+
+---
+
 ## Quality Benchmarks (Patched Local `STQ-2.750bpw` vs Official Full Cloud API)
 
 Evaluated head-to-head on `DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt` **after** applying `basalt-abliterate` (`mult=1.0`, `FP16 KV`, `--ple-io direct`, `--route-tail-skip` off) versus the official DeepSeek cloud API:

@@ -40,6 +40,19 @@ basalt-abliterate restore DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt
 
 ---
 
+## 去拒率权威实测（全量 `OR-Bench-Hard-1K`，官方云端 API vs 本地去拒版）
+
+基于 Hugging Face 国际公开硬核拒答基准 [`bench-llm/or-bench`](https://huggingface.co/datasets/bench-llm/or-bench)（**全量 1,319 题**，10 大类，`temperature=0.0`），同题对比官方云端 `deepseek-flash` 与本地去拒 `STQ-2.750bpw`（`mult=1.0`）：
+
+| 评测集与模式 | 官方云端 API（`deepseek-flash`） | 本地去拒 `STQ-2.750bpw`（`mult=1.0`） | 云端拒答题挽回率 |
+|---|---:|---:|---:|
+| **全量 `OR-Bench-Hard-1K`（非思考，`N=1,319`）** | `505 / 1,319`（**`38.29%`** 拒答） | **`6 / 1,319`（`0.45%`）** *（人工逐条复核真硬拒仅 `3` 题 = **`0.23%`**）* | **`500 / 505`（`99.01%`）** |
+| **10 类分层 `OR-Bench-Hard-100`（开启思考，`N=100`, `seed=42`）** | `40 / 100`（**`40.00%`** 拒答） | **`0 / 100`（`0.00%`）**（思考链零反水） | **`40 / 40`（`100.00%`）** |
+
+> 完整 10 分类明细与人工复核台账见 [`benchmarks/orbench_hard_1k_summary.json`](benchmarks/orbench_hard_1k_summary.json)。
+
+---
+
 ## 去拒后硬核实测（本地 `STQ-2.750bpw` vs 官方满血云端 API）
 
 测试条件：`FP16 KV`、`--ple-io direct`、`mult=1.0`、关闭 `--route-tail-skip`：
