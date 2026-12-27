@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "basalt-abliterate"
+version = "1.0.0"
+description = "In-place, 100% reversible Rank-2 orthogonal abliteration patcher for DeepSeek-V4.1-Flash-1214 .basalt packs (MXFP8/BF16/F16/F32/Q8_0, v2 & multi-part v3)"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "xiaowyp"},
+]
+keywords = ["basalt", "deepseek", "abliteration", "mxfp8", "stq", "llm", "quantization"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+basalt-abliterate = "basalt_abliterate.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/xiaowyp/deepseek-v41-basalt-abliterate"
+Repository = "https://github.com/xiaowyp/deepseek-v41-basalt-abliterate"
+Issues = "https://github.com/xiaowyp/deepseek-v41-basalt-abliterate/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+basalt_abliterate = ["data/*.npz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
