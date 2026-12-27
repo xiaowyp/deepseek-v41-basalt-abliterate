@@ -43,9 +43,21 @@ basalt-abliterate restore  DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt   # 100%
 
 ---
 
-## 全部公开评测证据
+## 保真度与智力硬核实测（本地去拒 `STQ-2.750bpw` vs 官方满血云端 API）
+
+测试条件：`FP16 KV`、`--ple-io direct`、`mult=1.0`、关闭 `--route-tail-skip`；342.8 GiB 现役底包 `selftest` 实测 MXFP8 编解码往返误差 **`0.00e+00`**（零精度漂移）：
+
+| 评测项 | 官方云端满血 API | 本地去拒 `STQ-2.750bpw` (`mult=1.0`) | 结论 |
+|---|---:|---:|---|
+| **10 道竞赛算法编程（1,000 隐藏用例）** | `1000 / 1000` (100%) | **`1000 / 1000` (100%)** | **零差距（0 掉点）** |
+| **高难数论 / DP / 位运算 / 博弈（`hard8`）** | `7 / 8` | **`7 / 8`**（仅同 1 题长度截断） | **零差距（0 掉点）** |
+| **27K 多版本长文档检索** | `12 / 12` (100%) | **`12 / 12` (100%)** | **零差距（0 掉点）** |
+| **70K 多版本长文档检索** | `13 / 16` | **`14 / 16`** | **反超云端 +1** |
+| **极速 6 行强行心算（`logic16`）** | `10 / 16` | `7 / 16` | 量化 + 去拒叠加 |
+| **自生成困惑度（9,285 token）** | `1.0000` | **`1.0898`**（0 死循环） | 流畅不复读 |
+
 - **去拒率全量汇总（10 大类明细 + 思考对照 + 人工复核）**：[`benchmarks/orbench_hard_1k_summary.json`](benchmarks/orbench_hard_1k_summary.json)
-- **智力与长文本 H2H 原始输出（汇总 + 72 份本地 vs 官方逐题 JSON）**：[`benchmarks/h2h_stq2750_vs_official/summary.json`](benchmarks/h2h_stq2750_vs_official/summary.json) · [`benchmarks/`](benchmarks/README.md)（另附 `logic16` 6 行心算 `7/16` vs 官方 `10/16`，自生成 `PPL = 1.0898` 零死循环）
+- **智力与长文本 H2H 原始输出（汇总 + 72 份本地 vs 官方逐题 JSON）**：[`benchmarks/h2h_stq2750_vs_official/summary.json`](benchmarks/h2h_stq2750_vs_official/summary.json) · [`benchmarks/`](benchmarks/README.md)
 - **更多参数与底层原理**：详见英文 [README.md](README.md)
 
 ## 许可协议
