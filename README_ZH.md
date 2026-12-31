@@ -31,7 +31,22 @@ basalt-abliterate selftest DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt   # 实�
 basalt-abliterate restore  DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt   # 100% 还原官方原版
 ```
 
-> **提示**：执行 `apply` / `restore` 前先停止 Basalt；`.basalt` v3 多分卷包统一传 `*-01.basalt`。已实测验证通吃 [`florian862-art` STQ 全 5 档](https://huggingface.co/florian862-art/DeepSeek-V4.1-Flash-1214-STQ-Basalt)（`3.250 / 2.750 / 2.250 / 1.750-v2 / 1.550-Core`）及 [**`jesdga` 官方 475 GiB 双分卷满血包**](https://huggingface.co/jesdga/DeepSeek-V4.1-Flash-1214-Basalt)（`-01.basalt` + `-02.basalt`，80/80 骨干矩阵全为标准 `MXFP8`；`UD-IQ1_M` 因骨干为 `Q6_K`/`Q5_K` 且含独立 `dense` 段会被安全拦截）。`v1.1.0` 已升级为多模型注册表架构，后续将陆续扩展 `Qwen4-35B-A3B` 与 `Mistral-5-Nano` 等热门 `.basalt` 模型。
+> **提示**：执行 `apply` / `restore` 前先停止 Basalt；`.basalt` v3 多分卷包统一传 `*-01.basalt`。`v1.1.0` 已升级为多模型注册表架构（`registry.py`），后续将陆续扩展 `Qwen4-35B-A3B` 与 `Mistral-5-Nano` 等热门 `.basalt` 模型。
+
+---
+
+## 支持的 `.basalt` 权重包矩阵
+
+全程不触碰路由专家（`15,360` 个 STQ/EXL3/GGUF 专家）和 Engram 表，仅对 `gguf` 段内的 62 个骨干输出投影做原位更新：
+
+| 权重包 / 系列 | 容器格式 | 骨干精度 | 兼容状态 |
+|---|---|---|---|
+| [`florian862-art` `STQ-2.750bpw`](https://huggingface.co/florian862-art/DeepSeek-V4.1-Flash-1214-STQ-Basalt)（`342.8 GiB`） | `.basalt` v2 | 原生 `MXFP8` (62/62) | **实机全量验证**（`0.00e+00` 误差，含完整评测） |
+| [`florian862-art` `STQ-3.250 / 2.250 / 1.750-v2`](https://huggingface.co/florian862-art/DeepSeek-V4.1-Flash-1214-STQ-Basalt) | `.basalt` v2 | 原生 `MXFP8` (62/62) | **已验证布局**（同款 1214 `MXFP8` 骨干） |
+| [`florian862-art` `STQ-1.550bpw-Core`](https://huggingface.co/florian862-art/DGX-Spark-DeepSeek-V4.1-1214-STQ-Exp) | `.basalt` v2 | 原生 `MXFP8` (62/62) | **已验证布局**（同款 1214 `MXFP8` 骨干） |
+| [`jesdga` 官方 `DeepSeek-V4.1-Flash-1214-01.basalt` + `-02.basalt`](https://huggingface.co/jesdga/DeepSeek-V4.1-Flash-1214-Basalt)（`~475 GiB` 双分卷） | `.basalt` v3 (2-part) | 原生 `MXFP8` (80/80) | **已验证布局**（80/80 精确 `MXFP8` 字节，传 `-01.basalt`） |
+| 其他 `DeepSeek-V4.1-Flash-1214` `.basalt` v2 / v3 包 | `.basalt` v2 / v3 | `MXFP8 / BF16 / F16 / F32 / Q8_0` | **支持**（运行 `inspect` 1 秒体检） |
+| `jesdga` `UD-IQ1_M`（`Q6_K`/`Q5_K` + 独立 `dense` 段）或旧版 `1017` / `.gguf` | `.basalt` / `.gguf` | — | 由 `inspect` 自动安全拦截 |
 
 ---
 
