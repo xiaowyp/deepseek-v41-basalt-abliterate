@@ -1,8 +1,7 @@
-"""Core inspect / selftest / apply / restore engine for DeepSeek-V4.1-Flash-1214 .basalt packs."""
+"""Core inspect / selftest / apply / restore engine for .basalt packs (multi-model ready)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-import importlib.resources
 import os
 import struct
 import time
@@ -23,18 +22,27 @@ from .container import (
     open_pack,
     update_section_sha_headers,
 )
+from .registry import (
+    DEFAULT_PROFILE_ID,
+    ModelProfile,
+    get_profile,
+    list_profiles,
+    match_profile,
+)
 
 UNDO_MAGIC_V2 = b"BALTUND2"
 UNDO_MAGIC_LEGACY = b"MXFP8UND"
 UNDO_HEADER_V2 = struct.Struct("<8sIIId32s")  # magic, ver=2, n_parts, n_tensors, mult, orig_gguf_sha
 UNDO_TENSOR_V2 = struct.Struct("<IQQ")        # part_idx, abs_off, nbytes
 
-EXPECTED_ARCH = "deepseek41"
-EXPECTED_LAYERS = 40
-EXPECTED_EMBD = 5120
-TARGET_SUFFIXES = ((0, "attn_output_b.weight"), (1, "ffn_down_shexp.weight"))
-PROBE_LAYER = 25
-PROBE_SUFFIX = "attn_output_b.weight"
+# Backwards-compatible constants for DeepSeek-V4.1-Flash-1214 (v1.0.x callers)
+_DEFAULT_PROFILE = get_profile(DEFAULT_PROFILE_ID)
+EXPECTED_ARCH = _DEFAULT_PROFILE.arch
+EXPECTED_LAYERS = _DEFAULT_PROFILE.block_count
+EXPECTED_EMBD = _DEFAULT_PROFILE.embedding_length
+TARGET_SUFFIXES = _DEFAULT_PROFILE.target_suffixes
+PROBE_LAYER = _DEFAULT_PROFILE.probe_layer
+PROBE_SUFFIX = _DEFAULT_PROFILE.probe_suffix
 ALREADY_PATCHED_PROJ_THRESHOLD = 0.010
 
 
@@ -74,6 +82,8 @@ class InspectReport:
     compatible: bool
     issues: list[str] = field(default_factory=list)
     targets: list[TargetTensor] = field(default_factory=list)
+    profile_id: str = ""
+    profile_name: str = ""
 
 
 @dataclass
@@ -124,18 +134,21 @@ class RestoreResult:
     elapsed_seconds: float
 
 
-def default_edit_path() -> str:
-    """Return filesystem path to the bundled Rank-2 abliteration basis (.npz)."""
-    ref = importlib.resources.files("basalt_abliterate").joinpath("data/ds41_1214_rank2.npz")
-    return str(ref)
+def default_edit_path(profile_id: str = DEFAULT_PROFILE_ID) -> str:
+    """Return filesystem path to the bundled Rank-2 abliteration basis (.npz) for a profile."""
+    return get_profile(profile_id).default_edit_path()
 
 
 def default_undo_path(model_path: str) -> str:
     return f"{os.path.abspath(model_path)}.abliterate.undo"
 
 
-def load_edit_basis(edit_path: str | None = None) -> tuple[np.ndarray, np.ndarray]:
-    path = edit_path or default_edit_path()
+def load_edit_basis(
+    edit_path: str | None = None,
+    profile: ModelProfile | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    prof = profile or _DEFAULT_PROFILE
+    path = edit_path or prof.default_edit_path()
     if not os.path.isfile(path):
         raise FileNotFoundError(f"Edit basis file not found: {path}")
     ed = np.load(path)
@@ -143,10 +156,11 @@ def load_edit_basis(edit_path: str | None = None) -> tuple[np.ndarray, np.ndarra
         raise ValueError(f"{path}: expected keys 'Q' and 'scales', got {list(ed.keys())}")
     Q = np.ascontiguousarray(ed["Q"], dtype=np.float32)
     scales = np.ascontiguousarray(ed["scales"], dtype=np.float32)
-    if Q.ndim != 2 or Q.shape[0] != EXPECTED_EMBD:
-        raise ValueError(f"{path}: unexpected Q shape {Q.shape}, expected ({EXPECTED_EMBD}, k)")
-    if scales.shape != (EXPECTED_LAYERS, 2):
-        raise ValueError(f"{path}: unexpected scales shape {scales.shape}, expected ({EXPECTED_LAYERS}, 2)")
+    if Q.ndim != 2 or Q.shape[0] != prof.embedding_length:
+        raise ValueError(f"{path}: unexpected Q shape {Q.shape}, expected ({prof.embedding_length}, k)")
+    expected_scales = (prof.block_count, prof.target_count_per_layer)
+    if scales.shape != expected_scales:
+        raise ValueError(f"{path}: unexpected scales shape {scales.shape}, expected {expected_scales}")
     gram = Q.astype(np.float64).T @ Q.astype(np.float64)
     ortho_err = float(np.max(np.abs(gram - np.eye(Q.shape[1]))))
     if ortho_err > 1e-3:
@@ -154,8 +168,13 @@ def load_edit_basis(edit_path: str | None = None) -> tuple[np.ndarray, np.ndarra
     return Q, scales
 
 
-def _probe_projection(pack: BasaltPack, targets: list[TargetTensor], Q: np.ndarray) -> tuple[str, float | None]:
-    probe_name = f"blk.{PROBE_LAYER}.{PROBE_SUFFIX}"
+def _probe_projection(
+    pack: BasaltPack,
+    targets: list[TargetTensor],
+    Q: np.ndarray,
+    profile: ModelProfile,
+) -> tuple[str, float | None]:
+    probe_name = f"blk.{profile.probe_layer}.{profile.probe_suffix}"
     target = next((t for t in targets if t.name == probe_name), targets[0] if targets else None)
     if target is None:
         return probe_name, None
@@ -170,12 +189,39 @@ def _probe_projection(pack: BasaltPack, targets: list[TargetTensor], Q: np.ndarr
     return target.name, proj / norm
 
 
-def inspect_pack(model_path: str, edit_path: str | None = None) -> InspectReport:
+def _resolve_profile(arch: str, block_count: int, embedding_length: int, profile_id: str | None) -> tuple[ModelProfile | None, list[str]]:
+    issues: list[str] = []
+    if profile_id is not None:
+        prof = get_profile(profile_id)
+        if arch != prof.arch:
+            issues.append(f"Unsupported architecture {arch!r} for profile {prof.profile_id!r} (expected {prof.arch!r})")
+        if block_count != prof.block_count:
+            issues.append(f"Unexpected block_count={block_count} (expected {prof.block_count})")
+        if embedding_length != prof.embedding_length:
+            issues.append(f"Unexpected embedding_length={embedding_length} (expected {prof.embedding_length})")
+        return prof, issues
+
+    matched = match_profile(arch, block_count, embedding_length)
+    if matched is not None:
+        return matched, issues
+
+    supported_str = ", ".join(
+        f"{p.profile_id} ({p.arch}, L={p.block_count}, d={p.embedding_length})" for p in list_profiles()
+    )
+    issues.append(
+        f"No built-in profile matches arch={arch!r}, block_count={block_count}, embedding_length={embedding_length}. "
+        f"Supported: {supported_str} (run 'basalt-abliterate list-models')"
+    )
+    return None, issues
+
+
+def inspect_pack(
+    model_path: str,
+    edit_path: str | None = None,
+    profile: str | None = None,
+) -> InspectReport:
     """Inspect a .basalt v2 or v3 pack strictly read-only for compatibility & patch status."""
     pack = open_pack(model_path)
-    Q, scales = load_edit_basis(edit_path)
-    issues: list[str] = []
-
     meta = pack.meta
     arch = str(meta.get("arch", ""))
     geom = meta.get("geometry") or {}
@@ -183,16 +229,12 @@ def inspect_pack(model_path: str, edit_path: str | None = None) -> InspectReport
     embd = int(geom.get("embedding_length", 0))
     model_name = str(meta.get("name") or os.path.basename(pack.path))
 
-    if arch != EXPECTED_ARCH:
-        issues.append(f"Unsupported architecture {arch!r} (expected {EXPECTED_ARCH!r})")
-    if block_count != EXPECTED_LAYERS:
-        issues.append(f"Unexpected block_count={block_count} (expected {EXPECTED_LAYERS})")
-    if embd != EXPECTED_EMBD:
-        issues.append(f"Unexpected embedding_length={embd} (expected {EXPECTED_EMBD})")
-
+    prof, issues = _resolve_profile(arch, block_count, embd, profile)
     gguf_sec = pack.section("gguf")
     if gguf_sec is None:
         issues.append("Missing required 'gguf' section")
+
+    if prof is None or gguf_sec is None:
         return InspectReport(
             model_path=pack.path,
             model_name=model_name,
@@ -202,9 +244,9 @@ def inspect_pack(model_path: str, edit_path: str | None = None) -> InspectReport
             arch=arch,
             block_count=block_count,
             embedding_length=embd,
-            gguf_part=-1,
-            gguf_bytes=0,
-            gguf_sha256="",
+            gguf_part=gguf_sec.part if gguf_sec else -1,
+            gguf_bytes=gguf_sec.size if gguf_sec else 0,
+            gguf_sha256=gguf_sec.sha256.hex() if gguf_sec else "",
             targets_total=0,
             type_counts={},
             total_patch_bytes=0,
@@ -214,20 +256,24 @@ def inspect_pack(model_path: str, edit_path: str | None = None) -> InspectReport
             compatible=False,
             issues=issues,
             targets=[],
+            profile_id=prof.profile_id if prof else "",
+            profile_name=prof.display_name if prof else "",
         )
+
+    Q, scales = load_edit_basis(edit_path, profile=prof)
 
     # Guard against packs that also duplicate backbone weights in a separate `dense` section
     if pack.section("dense.index") is not None:
         di_text = pack.read_section_bytes("dense.index").decode("utf-8", errors="replace")
-        if "attn_output_b.weight" in di_text or "ffn_down_shexp.weight" in di_text:
+        if any(suf in di_text for _, suf in prof.target_suffixes):
             issues.append("Pack stores target backbone matrices in a separate 'dense' section (not yet supported)")
 
     tensors = meta.get("tensors") or {}
     targets: list[TargetTensor] = []
     type_counts: dict[str, int] = {}
 
-    for layer in range(EXPECTED_LAYERS):
-        for col_idx, suffix in TARGET_SUFFIXES:
+    for layer in range(prof.block_count):
+        for col_idx, suffix in prof.target_suffixes:
             s = float(scales[layer, col_idx])
             if s == 0.0:
                 continue
@@ -245,8 +291,8 @@ def inspect_pack(model_path: str, edit_path: str | None = None) -> InspectReport
             cols, rows = int(shape[0]), int(shape[1])
             nbytes = int(t.get("bytes", 0))
             rel_off = int(t.get("offset", -1))
-            if rows != EXPECTED_EMBD:
-                issues.append(f"Tensor {tname!r} has rows={rows} (expected {EXPECTED_EMBD})")
+            if rows != prof.embedding_length:
+                issues.append(f"Tensor {tname!r} has rows={rows} (expected {prof.embedding_length})")
                 continue
             if type_id not in SUPPORTED_TYPES:
                 issues.append(
@@ -280,7 +326,7 @@ def inspect_pack(model_path: str, edit_path: str | None = None) -> InspectReport
 
     probe_name, probe_ratio = ("", None)
     if not issues and targets:
-        probe_name, probe_ratio = _probe_projection(pack, targets, Q)
+        probe_name, probe_ratio = _probe_projection(pack, targets, Q, prof)
 
     already_patched = probe_ratio is not None and probe_ratio < ALREADY_PATCHED_PROJ_THRESHOLD
     return InspectReport(
@@ -304,12 +350,18 @@ def inspect_pack(model_path: str, edit_path: str | None = None) -> InspectReport
         compatible=(len(issues) == 0 and len(targets) > 0),
         issues=issues,
         targets=targets,
+        profile_id=prof.profile_id,
+        profile_name=prof.display_name,
     )
 
 
-def selftest_pack(model_path: str, edit_path: str | None = None) -> SelfTestReport:
+def selftest_pack(
+    model_path: str,
+    edit_path: str | None = None,
+    profile: str | None = None,
+) -> SelfTestReport:
     """Verify read-only codec round-trip fidelity on representative tensors in the pack."""
-    rep = inspect_pack(model_path, edit_path=edit_path)
+    rep = inspect_pack(model_path, edit_path=edit_path, profile=profile)
     if not rep.compatible:
         raise ValueError("Pack is not compatible:\n  - " + "\n  - ".join(rep.issues))
     pack = open_pack(model_path)
@@ -359,12 +411,13 @@ def apply_patch(
     force: bool = False,
     dry_run: bool = False,
     progress_cb: Callable[[str, int, int, str], None] | None = None,
+    profile: str | None = None,
 ) -> PatchResult:
     """Apply Rank-2 orthogonal abliteration in-place with crash-safe undo backup & SHA-256 update."""
     if not (0.0 < mult <= 3.0):
         raise ValueError(f"--mult must be in (0, 3.0], got {mult}")
 
-    rep = inspect_pack(model_path, edit_path=edit_path)
+    rep = inspect_pack(model_path, edit_path=edit_path, profile=profile)
     if not rep.compatible:
         raise ValueError("Pack is not compatible:\n  - " + "\n  - ".join(rep.issues))
     if rep.already_patched_hint and not force:
@@ -378,7 +431,8 @@ def apply_patch(
     gguf_sec = pack.section("gguf")
     assert gguf_sec is not None
     old_sha = gguf_sec.sha256
-    Q, _scales = load_edit_basis(edit_path)
+    prof = get_profile(rep.profile_id)
+    Q, _scales = load_edit_basis(edit_path, profile=prof)
     targets = rep.targets
 
     resolved_undo: str | None = None
@@ -462,7 +516,7 @@ def apply_patch(
         new_sha = hash_section(pack, gguf_sec, progress_cb=_hash_cb)
         update_section_sha_headers(pack, "gguf", new_sha)
         hash_seconds = time.monotonic() - t1
-        _, probe_after = _probe_projection(pack, targets, Q)
+        _, probe_after = _probe_projection(pack, targets, Q, prof)
 
     return PatchResult(
         model_path=pack.path,

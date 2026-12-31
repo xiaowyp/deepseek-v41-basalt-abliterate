@@ -263,3 +263,23 @@ def test_guards_reject_wrong_arch_and_dense_conflict(tmp_path: Path) -> None:
     rep = inspect_pack(str(dense_conf))
     assert rep.compatible is False
     assert any("dense" in issue for issue in rep.issues)
+
+
+def test_registry_list_models_and_profile_selection(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from basalt_abliterate.registry import get_profile, list_profiles, match_profile
+
+    profs = list_profiles()
+    assert len(profs) >= 1
+    p = get_profile("deepseek-v4.1-flash-1214")
+    assert match_profile("deepseek41", 40, 5120) == p
+    assert match_profile("unknown_arch", 40, 5120) is None
+
+    assert cli_main(["list-models"]) == 0
+    out = capsys.readouterr().out
+    assert "deepseek-v4.1-flash-1214" in out
+    assert "jesdga/DeepSeek-V4.1-Flash-1214-Basalt" in out
+
+    model_path, _ = _make_synthetic_pack(tmp_path, multipart_v3=True, mixed_types=False)
+    rep = inspect_pack(str(model_path), profile="deepseek-v4.1-flash-1214")
+    assert rep.compatible is True
+    assert rep.profile_id == "deepseek-v4.1-flash-1214"

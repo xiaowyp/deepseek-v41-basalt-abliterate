@@ -14,6 +14,7 @@ from .patcher import (
     restore_patch,
     selftest_pack,
 )
+from .registry import list_profiles
 
 
 class _Style:
@@ -71,11 +72,29 @@ class _Progress:
             print(f"  {title}: 100.0% ({done}/{total})")
 
 
+def _cmd_list_models(_args: argparse.Namespace, s: _Style) -> int:
+    print(f"{s.bold}basalt-abliterate v{__version__} — Built-in Supported Models{s.reset}\n")
+    for p in list_profiles():
+        sufs = ", ".join(suf for _, suf in p.target_suffixes)
+        print(f"  {s.cyan}{s.bold}{p.profile_id}{s.reset}  ({p.display_name})")
+        print(f"    Architecture : {p.arch} ({p.block_count} layers, d_model={p.embedding_length})")
+        print(f"    Targets      : {sufs}")
+        print(f"    Bundled edit : {p.bundled_edit}")
+        if p.verified_packs:
+            print("    Verified     :")
+            for vp in p.verified_packs:
+                print(f"      - {vp}")
+        print()
+    return 0
+
+
 def _cmd_inspect(args: argparse.Namespace, s: _Style) -> int:
-    rep = inspect_pack(args.model, edit_path=args.edit)
+    rep = inspect_pack(args.model, edit_path=args.edit, profile=args.profile)
     print(f"{s.bold}basalt-abliterate v{__version__} — Pack Inspection{s.reset}")
     print(f"  Model file     : {rep.model_path}")
     print(f"  Model name     : {rep.model_name}")
+    if rep.profile_id:
+        print(f"  Profile        : {s.cyan}{rep.profile_id}{s.reset} ({rep.profile_name})")
     print(f"  Container      : .basalt v{rep.format_version} ({rep.n_parts} part{'s' if rep.n_parts > 1 else ''}, {_fmt_bytes(rep.pack_bytes)})")
     print(f"  Architecture   : {rep.arch} ({rep.block_count} layers, d_model={rep.embedding_length})")
     if rep.gguf_part >= 0:
@@ -104,7 +123,7 @@ def _cmd_inspect(args: argparse.Namespace, s: _Style) -> int:
 
 
 def _cmd_selftest(args: argparse.Namespace, s: _Style) -> int:
-    rep = selftest_pack(args.model, edit_path=args.edit)
+    rep = selftest_pack(args.model, edit_path=args.edit, profile=args.profile)
     print(f"{s.bold}basalt-abliterate v{__version__} — Codec Round-Trip Self-Test (Read-Only){s.reset}")
     print(f"  Model file: {rep.model_path}\n")
     for item in rep.items:
@@ -123,7 +142,7 @@ def _cmd_selftest(args: argparse.Namespace, s: _Style) -> int:
 def _cmd_apply(args: argparse.Namespace, s: _Style) -> int:
     print(f"{s.bold}basalt-abliterate v{__version__} — {'Dry-Run' if args.dry_run else 'In-Place Patch'}{s.reset}")
     print(f"  Model : {os.path.abspath(args.model)}")
-    print(f"  Basis : {args.edit or default_edit_path()}")
+    print(f"  Basis : {args.edit or (default_edit_path(args.profile) if args.profile else 'auto-detected by model profile')}")
     print(f"  Mult  : {args.mult}")
     if not args.dry_run:
         print(f"  Undo  : {args.undo or default_undo_path(args.model)}\n")
@@ -138,6 +157,7 @@ def _cmd_apply(args: argparse.Namespace, s: _Style) -> int:
         force=args.force,
         dry_run=args.dry_run,
         progress_cb=_Progress(quiet=args.quiet),
+        profile=args.profile,
     )
 
     print(f"\n  {s.green}{s.bold}{'DRY-RUN COMPLETE' if res.dry_run else 'PATCH APPLIED SUCCESSFULLY'}{s.reset}")
@@ -182,24 +202,29 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="basalt-abliterate",
         description=(
-            "In-place, 100% reversible Rank-2 abliteration patcher for DeepSeek-V4.1-Flash-1214 .basalt packs "
+            "In-place, 100% reversible low-rank orthogonal abliteration patcher for .basalt model packs "
             "(supports MXFP8, BF16, F16, F32, Q8_0 backbones and both v2 single-file & v3 multi-part packs)."
         ),
     )
     p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
+    sub.add_parser("list-models", help="List all built-in supported models and verified .basalt packs")
+
     p_ins = sub.add_parser("inspect", help="Inspect a .basalt pack (read-only) for compatibility & patch status")
     p_ins.add_argument("model", help="Path to .basalt file (or *-01.basalt for multi-part v3 packs)")
-    p_ins.add_argument("--edit", default=None, help="Optional custom Rank-2 edit .npz path (default: bundled 1214 basis)")
+    p_ins.add_argument("--profile", default=None, help="Optional model profile ID (default: auto-detect from pack meta)")
+    p_ins.add_argument("--edit", default=None, help="Optional custom Rank-2 edit .npz path (default: bundled profile basis)")
 
     p_st = sub.add_parser("selftest", help="Run read-only codec round-trip fidelity test on the pack")
     p_st.add_argument("model", help="Path to .basalt file (or *-01.basalt)")
+    p_st.add_argument("--profile", default=None, help="Optional model profile ID (default: auto-detect)")
     p_st.add_argument("--edit", default=None, help="Optional custom edit .npz path")
 
     p_ap = sub.add_parser("apply", help="Apply Rank-2 abliteration in-place with crash-safe undo backup")
     p_ap.add_argument("model", help="Path to .basalt file (or *-01.basalt)")
     p_ap.add_argument("--mult", type=float, default=1.0, help="Abliteration strength multiplier (default: 1.0)")
+    p_ap.add_argument("--profile", default=None, help="Optional model profile ID (default: auto-detect)")
     p_ap.add_argument("--edit", default=None, help="Optional custom edit .npz path")
     p_ap.add_argument("--undo", default=None, help="Path for undo backup file (default: <model>.abliterate.undo)")
     p_ap.add_argument("--dry-run", action="store_true", help="Simulate patch and report weight deltas without writing")
@@ -220,6 +245,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     s = _Style()
     try:
+        if args.command == "list-models":
+            return _cmd_list_models(args, s)
         if args.command == "inspect":
             return _cmd_inspect(args, s)
         if args.command == "selftest":

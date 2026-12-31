@@ -25,12 +25,13 @@ basalt-abliterate apply DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt
 支持纯只读体检、编解码零误差自检，以及随时逐字节还原回官方原始 SHA-256：
 
 ```bash
+basalt-abliterate list-models                                             # 查看全部内置支持模型
 basalt-abliterate inspect  DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt   # 纯只读检查
 basalt-abliterate selftest DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt   # 实测 0.00e+00 零误差
 basalt-abliterate restore  DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt   # 100% 还原官方原版
 ```
 
-> **提示**：执行 `apply` / `restore` 前先停止 Basalt；`.basalt` v3 多分卷包统一传 `*-01.basalt`。通吃 [`florian862-art` STQ 全 5 档](https://huggingface.co/florian862-art/DeepSeek-V4.1-Flash-1214-STQ-Basalt)（`3.250 / 2.750 / 2.250 / 1.750-v2 / 1.550-Core`）及任意保留 `MXFP8 / BF16 / F16 / F32 / Q8_0` 骨干的 1214 `.basalt` 包。
+> **提示**：执行 `apply` / `restore` 前先停止 Basalt；`.basalt` v3 多分卷包统一传 `*-01.basalt`。已实测验证通吃 [`florian862-art` STQ 全 5 档](https://huggingface.co/florian862-art/DeepSeek-V4.1-Flash-1214-STQ-Basalt)（`3.250 / 2.750 / 2.250 / 1.750-v2 / 1.550-Core`）及 [**`jesdga` 官方 475 GiB 双分卷满血包**](https://huggingface.co/jesdga/DeepSeek-V4.1-Flash-1214-Basalt)（`-01.basalt` + `-02.basalt`，80/80 骨干矩阵全为标准 `MXFP8`；`UD-IQ1_M` 因骨干为 `Q6_K`/`Q5_K` 且含独立 `dense` 段会被安全拦截）。`v1.1.0` 已升级为多模型注册表架构，后续将陆续扩展 `Qwen4-35B-A3B` 与 `Mistral-5-Nano` 等热门 `.basalt` 模型。
 
 ---
 

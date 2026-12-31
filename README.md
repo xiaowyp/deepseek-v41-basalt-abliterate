@@ -30,12 +30,13 @@ basalt-abliterate apply DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt
 Want to check first (read-only) or roll back bit-for-bit to official stock weights anytime?
 
 ```bash
+basalt-abliterate list-models                                             # list built-in models & verified packs
 basalt-abliterate inspect  DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt   # 100% read-only
 basalt-abliterate selftest DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt   # verifies 0.00e+00 codec RT
 basalt-abliterate restore  DeepSeek-V4.1-Flash-1214-STQ-2.750bpw.basalt   # bit-exact original SHA-256
 ```
 
-> **Tip:** Stop `basalt` before `apply` / `restore`, then start it again with your existing config. For multi-part `.basalt` v3 packs, pass `*-01.basalt`. Only dependency: `numpy`.
+> **Tip:** Stop `basalt` before `apply` / `restore`, then start it again with your existing config. For multi-part `.basalt` v3 packs (such as the official `jesdga` 2-part pack), pass `DeepSeek-V4.1-Flash-1214-01.basalt`. Only dependency: `numpy`.
 
 ---
 
@@ -55,10 +56,13 @@ Works across the entire `DeepSeek-V4.1-Flash-1214` `.basalt` ecosystem because r
 | Pack / Family | Container | Backbone Type | Status |
 |---|---|---|---|
 | [`florian862-art` `STQ-2.750bpw`](https://huggingface.co/florian862-art/DeepSeek-V4.1-Flash-1214-STQ-Basalt) (`342.8 GiB`) | `.basalt` v2 | Native `MXFP8` (62/62) | **Verified live** (`0.00e+00` RT, full eval below) |
-| [`florian862-art` `STQ-3.250 / 2.250 / 1.750-v2`](https://huggingface.co/florian862-art/DeepSeek-V4.1-Flash-1214-STQ-Basalt) | `.basalt` v2 | Native `MXFP8` (62/62) | **Supported** (identical `1214` MXFP8 backbone) |
-| [`florian862-art` `STQ-1.550bpw-Core`](https://huggingface.co/florian862-art/DGX-Spark-DeepSeek-V4.1-1214-STQ-Exp) | `.basalt` v2 | Native `MXFP8` (62/62) | **Supported** (identical `1214` MXFP8 backbone) |
+| [`florian862-art` `STQ-3.250 / 2.250 / 1.750-v2`](https://huggingface.co/florian862-art/DeepSeek-V4.1-Flash-1214-STQ-Basalt) | `.basalt` v2 | Native `MXFP8` (62/62) | **Verified layout** (identical `1214` MXFP8 backbone) |
+| [`florian862-art` `STQ-1.550bpw-Core`](https://huggingface.co/florian862-art/DGX-Spark-DeepSeek-V4.1-1214-STQ-Exp) | `.basalt` v2 | Native `MXFP8` (62/62) | **Verified layout** (identical `1214` MXFP8 backbone) |
+| [`jesdga` official `DeepSeek-V4.1-Flash-1214-01.basalt` + `-02.basalt`](https://huggingface.co/jesdga/DeepSeek-V4.1-Flash-1214-Basalt) (`~475 GiB`, 2-part) | `.basalt` v3 (2-part) | Native `MXFP8` (80/80) | **Verified layout** (`80/80` exact MXFP8 bytes, pass `-01.basalt`) |
 | Any other `DeepSeek-V4.1-Flash-1214` `.basalt` v2 or multi-part v3 | `.basalt` v2 / v3 | `MXFP8` / `BF16` / `F16` / `F32` / `Q8_0` | **Supported** (verify in 1s with `inspect`) |
-| Standalone llama.cpp `.gguf` or older `1017` packs | `.gguf` | — | Safely refused by `inspect` |
+| `jesdga` `UD-IQ1_M` (`Q6_K`/`Q5_K` + separate `dense` section) or older `1017` / `.gguf` | `.basalt` / `.gguf` | — | Safely refused by `inspect` |
+
+> **Multi-model ready (`v1.1.0`):** `basalt-abliterate` now uses an extensible model profile registry (`registry.py`, auto-matched by pack metadata). Upcoming bases in the pipeline: `Qwen4-35B-A3B-Basalt` and `Mistral-5-Nano-Basalt`. Run `basalt-abliterate list-models` to see all bundled profiles.
 
 ---
 
@@ -114,9 +118,10 @@ Evaluated head-to-head on [`bench-llm/or-bench`](https://huggingface.co/datasets
 4. **Crash-Safe Undo (`BALTUND2`) & Integrity**: Atomically writes all original headers + 62 raw tensors to `<model>.abliterate.undo` (`fsync` + `os.replace`) before modifying a single byte, prevents accidental double-patching via a refusal-subspace projection probe, and updates `gguf` SHA-256 + multi-part v3 `pack_id` so `basalt doctor` passes cleanly. Also restores legacy `MXFP8UND` backups.
 
 ```text
-basalt-abliterate inspect  <model.basalt> [--edit BASIS.npz]
-basalt-abliterate selftest <model.basalt> [--edit BASIS.npz]
-basalt-abliterate apply    <model.basalt> [--mult 1.0] [--undo PATH] [--edit BASIS.npz] [--dry-run] [--force] [-q]
+basalt-abliterate list-models
+basalt-abliterate inspect  <model.basalt> [--profile ID] [--edit BASIS.npz]
+basalt-abliterate selftest <model.basalt> [--profile ID] [--edit BASIS.npz]
+basalt-abliterate apply    <model.basalt> [--mult 1.0] [--profile ID] [--undo PATH] [--edit BASIS.npz] [--dry-run] [--force] [-q]
 basalt-abliterate restore  <model.basalt> [--undo PATH] [--no-verify] [-q]
 ```
 
